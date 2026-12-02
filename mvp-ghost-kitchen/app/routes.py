@@ -221,7 +221,10 @@ def safe_external_url(value):
     candidate = (value or "").strip()
     if not candidate:
         return None
-    if not candidate.lower().startswith(("http://", "https://")):
+    parsed = urlsplit(candidate)
+    if parsed.scheme and parsed.scheme.lower() not in {"http", "https"}:
+        return None
+    if not parsed.scheme:
         candidate = "https://" + candidate
     parsed = urlsplit(candidate)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
