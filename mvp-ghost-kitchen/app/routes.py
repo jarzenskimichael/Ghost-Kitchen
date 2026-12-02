@@ -216,6 +216,19 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def safe_external_url(value):
+    """Accept only absolute HTTP(S) links for public vendor profiles."""
+    candidate = (value or "").strip()
+    if not candidate:
+        return None
+    if not candidate.lower().startswith(("http://", "https://")):
+        candidate = "https://" + candidate
+    parsed = urlsplit(candidate)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return None
+    return candidate
+
+
 @bp.app_context_processor
 def inject_globals():
     return {
@@ -274,6 +287,33 @@ def operator_detail(application_id):
         id=application_id, status="approved", published=True
     ).first_or_404()
     return render_template("operator_detail.html", person=person)
+
+
+@bp.route("/operators/<int:application_id>/logo")
+def operator_logo(application_id):
+    person = Application.query.filter_by(
+        id=application_id, status="approved", published=True
+    ).first_or_404()
+    if not person.logo_data:
+        abort(404)
+    extension = (person.logo_filename or "").rsplit(".", 1)[-1].lower()
+    mimetype = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}.get(extension)
+    if not mimetype:
+        abort(404)
+    return send_file(BytesIO(person.logo_data), mimetype=mimetype, download_name=person.logo_filename, max_age=3600)
+
+
+@bp.route("/admin/applications/<int:application_id>/logo")
+@admin_required
+def admin_application_logo(application_id):
+    person = Application.query.get_or_404(application_id)
+    if not person.logo_data:
+        abort(404)
+    extension = (person.logo_filename or "").rsplit(".", 1)[-1].lower()
+    mimetype = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}.get(extension)
+    if not mimetype:
+        abort(404)
+    return send_file(BytesIO(person.logo_data), mimetype=mimetype, download_name=person.logo_filename, max_age=3600)
 
 
 @bp.route("/apply", methods=["GET", "POST"])
@@ -390,6 +430,20 @@ def apply():
             upload.save(os.path.join(current_app.config["UPLOAD_FOLDER"], photo_name))
 
 
+        logo_upload = request.files.get("business_logo")
+        logo_filename = None
+        logo_data = None
+        if logo_upload and logo_upload.filename:
+            extension = logo_upload.filename.rsplit(".", 1)[-1].lower() if "." in logo_upload.filename else ""
+            if extension not in {"png", "jpg", "jpeg", "webp"}:
+                flash("Please upload a logo as PNG, JPG, or WEBP.", "error")
+                return render_template("apply.html", monday_slots=choices, form=request.form)
+            logo_data = logo_upload.read(3 * 1024 * 1024 + 1)
+            if len(logo_data) > 3 * 1024 * 1024:
+                flash("The business logo must be 3 MB or smaller.", "error")
+                return render_template("apply.html", monday_slots=choices, form=request.form)
+            logo_filename = "business-logo." + extension
+
         application = Application(
             business_name=request.form["business_name"].strip(),
             owner_name=request.form["owner_name"].strip(),
@@ -400,7 +454,13 @@ def apply():
             concept=request.form["concept"].strip(),
             menu=request.form["menu"].strip(),
             social_links=request.form.get("social_links", "").strip(),
-            website=request.form.get("website", "").strip(),
+            website=safe_external_url(request.form.get("website")),
+            instagram_url=safe_external_url(request.form.get("instagram_url")),
+            facebook_url=safe_external_url(request.form.get("facebook_url")),
+            tiktok_url=safe_external_url(request.form.get("tiktok_url")),
+            youtube_url=safe_external_url(request.form.get("youtube_url")),
+            logo_filename=logo_filename,
+            logo_data=logo_data,
             equipment=request.form["equipment"].strip(),
             license_info=request.form["license_info"].strip(),
             insurance_info=f"Policy start date: {insurance_start_date.strftime('%B %-d, %Y')}",
