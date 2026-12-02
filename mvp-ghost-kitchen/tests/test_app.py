@@ -445,3 +445,81 @@ def test_send_notice_returns_false_when_gmail_api_is_not_configured(app, monkeyp
     monkeypatch.setenv("MAIL_FROM", "merrimanvalleypizza@gmail.com")
     with app.app_context():
         assert send_notice("recipient@example.com", "Subject", "Body") is False
+
+
+def test_vendor_logo_and_social_profiles_are_saved_and_published(app, client):
+    response = client.post(
+        "/apply",
+        data={
+            "business_name": "Logo Test Kitchen",
+            "owner_name": "Test Owner",
+            "email": "logo@example.com",
+            "phone": "3305550188",
+            "business_type": "Food truck",
+            "description": "A logo test business",
+            "concept": "Sandwiches",
+            "menu": "Sandwiches",
+            "equipment": "Standard equipment",
+            "license_info": "Licensed",
+            "insurance_carrier": "Test Mutual",
+            "insurance_start_date": date.today().isoformat(),
+            "website": "example.com",
+            "instagram_url": "https://instagram.com/logo-test",
+            "facebook_url": "https://facebook.com/logo-test",
+            "tiktok_url": "https://tiktok.com/@logo-test",
+            "youtube_url": "javascript:alert(1)",
+            "business_logo": (BytesIO(b"fake-png-image-data"), "logo.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        person = Application.query.filter_by(business_name="Logo Test Kitchen").one()
+        assert person.logo_filename == "business-logo.png"
+        assert person.logo_data == b"fake-png-image-data"
+        assert person.website == "https://example.com"
+        assert person.instagram_url == "https://instagram.com/logo-test"
+        assert person.facebook_url == "https://facebook.com/logo-test"
+        assert person.tiktok_url == "https://tiktok.com/@logo-test"
+        assert person.youtube_url is None
+        person.status = "approved"
+        person.published = True
+        db.session.commit()
+        person_id = person.id
+
+    logo_response = client.get("/operators/" + str(person_id) + "/logo")
+    assert logo_response.status_code == 200
+    assert logo_response.mimetype == "image/png"
+    assert logo_response.data == b"fake-png-image-data"
+    profile = client.get("/operators/" + str(person_id)).get_data(as_text=True)
+    assert "Logo Test Kitchen" in profile
+    assert "instagram.com/logo-test" in profile
+    assert "facebook.com/logo-test" in profile
+    assert "tiktok.com/@logo-test" in profile
+    assert "javascript:alert(1)" not in profile
+
+
+def test_logo_upload_rejects_unsupported_file_type(client):
+    response = client.post(
+        "/apply",
+        data={
+            "business_name": "Bad Logo Kitchen",
+            "owner_name": "Test Owner",
+            "email": "badlogo@example.com",
+            "phone": "3305550187",
+            "business_type": "Food truck",
+            "description": "Description",
+            "concept": "Concept",
+            "menu": "Menu",
+            "equipment": "Equipment",
+            "license_info": "Licensed",
+            "insurance_carrier": "Test Mutual",
+            "insurance_start_date": date.today().isoformat(),
+            "business_logo": (BytesIO(b"not-an-image"), "logo.svg"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 200
+    assert "PNG, JPG, or WEBP" in response.get_data(as_text=True)
+    with client.application.app_context():
+        assert Application.query.filter_by(business_name="Bad Logo Kitchen").count() == 0
