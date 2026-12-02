@@ -523,3 +523,20 @@ def test_logo_upload_rejects_unsupported_file_type(client):
     assert "PNG, JPG, or WEBP" in response.get_data(as_text=True)
     with client.application.app_context():
         assert Application.query.filter_by(business_name="Bad Logo Kitchen").count() == 0
+
+
+def test_public_calendar_shows_approved_operator_logo(app, client):
+    with app.app_context():
+        person = make_application()
+        person.logo_filename = "business-logo.png"
+        person.logo_data = b"fake-png-image-data"
+        person.status = "approved"
+        person.published = True
+        slot_date = date.today() + timedelta(days=(7 - date.today().weekday()) % 7 or 7)
+        slot = MondaySlot(monday_date=slot_date, application=person)
+        db.session.add(slot)
+        db.session.commit()
+        person_id = person.id
+    page = client.get("/calendar").get_data(as_text=True)
+    assert "Test Dumplings" in page
+    assert "/operators/" + str(person_id) + "/logo" in page
