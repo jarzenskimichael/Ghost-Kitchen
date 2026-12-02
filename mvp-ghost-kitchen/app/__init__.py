@@ -3,7 +3,7 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from config import Config
-from sqlalchemy import inspect, text
+from sqlalchemy import LargeBinary, inspect, text
 
 db = SQLAlchemy()
 csrf = CSRFProtect()
@@ -41,6 +41,26 @@ def create_app():
                 if column_name not in monday_columns:
                     db.session.execute(
                         text(f"ALTER TABLE monday_slot ADD COLUMN {column_name} {column_type}")
+                    )
+            db.session.commit()
+
+        # Additive vendor profile columns keep existing PostgreSQL data intact.
+        inspector = inspect(db.engine)
+        if "application" in inspector.get_table_names():
+            application_columns = {column["name"] for column in inspector.get_columns("application")}
+            binary_type = LargeBinary().compile(dialect=db.engine.dialect)
+            additive_application_columns = {
+                "instagram_url": "VARCHAR(300)",
+                "facebook_url": "VARCHAR(300)",
+                "tiktok_url": "VARCHAR(300)",
+                "youtube_url": "VARCHAR(300)",
+                "logo_filename": "VARCHAR(255)",
+                "logo_data": str(binary_type),
+            }
+            for column_name, column_type in additive_application_columns.items():
+                if column_name not in application_columns:
+                    db.session.execute(
+                        text(f"ALTER TABLE application ADD COLUMN {column_name} {column_type}")
                     )
             db.session.commit()
 
