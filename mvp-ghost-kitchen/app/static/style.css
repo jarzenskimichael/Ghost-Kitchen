@@ -5,3 +5,5 @@
 
 /* Vendor branding */
 .operator-logo{display:block;width:76px;height:76px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--line);padding:8px;margin-bottom:14px}.operator-logo-large{width:132px;height:132px;margin:0 0 22px}.social-profile-links{display:flex;flex-wrap:wrap;gap:8px 22px}.social-profile-links p{margin:0}
+
+.calendar-operator-logo{width:38px;height:38px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px;margin-left:auto}
