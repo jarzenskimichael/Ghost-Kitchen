@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - codex/ghost-kitchen-hardening
+      - feature/vendor-logos-social-profiles
   pull_request:
     branches:
       - main
