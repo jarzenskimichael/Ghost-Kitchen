@@ -7,3 +7,26 @@
 .operator-logo{display:block;width:76px;height:76px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--line);padding:8px;margin-bottom:14px}.operator-logo-large{width:132px;height:132px;margin:0 0 22px}.social-profile-links{display:flex;flex-wrap:wrap;gap:8px 22px}.social-profile-links p{margin:0}
 
 .calendar-operator-logo{width:38px;height:38px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px;margin-left:auto}
+
+
+/* Vendor application fee disclosure and payment preference */
+.fee-disclosure {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line, #dedbd3);
+  border-radius: 12px;
+  background: var(--surface-soft, #f7f5f0);
+}
+.fee-disclosure h3 { margin: 0 0 8px; }
+.fee-disclosure p { margin: 0; line-height: 1.65; }
+.payment-choice-section {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--line, #dedbd3);
+  border-radius: 12px;
+}
+.payment-choice-section > strong { font-size: 1.05rem; }
+.payment-choice-section .check-label { margin: 0; }
+.payment-choice-section input[type="radio"] { margin-right: 8px; }
+.payment-choice-section > label:not(.check-label) { margin-top: 6px; }
