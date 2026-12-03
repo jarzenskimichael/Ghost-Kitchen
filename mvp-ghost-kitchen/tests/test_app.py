@@ -544,6 +544,8 @@ def test_public_calendar_shows_approved_operator_logo(app, client):
 
 def test_application_payment_preference_and_fee_disclosure(app, client):
     page = client.get("/apply").get_data(as_text=True)
+    assert "What's included in the rental?" in page
+    assert '<dialog class="fee-info-dialog" id="fee-info-dialog"' in page
     assert "What does the kitchen fee cover?" in page
     assert "MVP Ghost Kitchen Square setup" in page
     assert "no bank or card details are collected" in page
