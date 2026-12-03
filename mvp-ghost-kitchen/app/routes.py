@@ -433,6 +433,12 @@ def apply():
             upload.save(os.path.join(current_app.config["UPLOAD_FOLDER"], photo_name))
 
 
+        payment_preference = request.form.get("payment_preference", "discuss").strip()
+        if payment_preference not in {"vendor_system", "mvp_square", "discuss"}:
+            flash("Please choose a valid payment arrangement.", "error")
+            return render_template("apply.html", monday_slots=choices, form=request.form)
+        payment_provider = request.form.get("payment_provider", "").strip()[:120] or None
+
         logo_upload = request.files.get("business_logo")
         logo_filename = None
         logo_data = None
@@ -462,6 +468,8 @@ def apply():
             facebook_url=safe_external_url(request.form.get("facebook_url")),
             tiktok_url=safe_external_url(request.form.get("tiktok_url")),
             youtube_url=safe_external_url(request.form.get("youtube_url")),
+            payment_preference=payment_preference,
+            payment_provider=payment_provider,
             logo_filename=logo_filename,
             logo_data=logo_data,
             equipment=request.form["equipment"].strip(),
@@ -509,8 +517,10 @@ def apply():
             f"New Ghost Kitchen application: {application.business_name}",
             (
                 f"A new application was submitted by {application.owner_name} "
-                f"({application.email}, {application.phone}). Review it in the "
-                f"organizer dashboard: {admin_url}"
+                f"({application.email}, {application.phone}). Payment preference: "
+                f"{application.payment_preference.replace('_', ' ')}"
+                f"{' (' + application.payment_provider + ')' if application.payment_provider else ''}. "
+                f"Review it in the organizer dashboard: {admin_url}"
             ),
         )
         send_notice(
