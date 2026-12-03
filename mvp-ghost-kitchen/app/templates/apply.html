@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Apply{% endblock %}{% block content %}
 <section class="page-hero compact"><p class="eyebrow">YOUR MONDAY STARTS HERE</p><h1>Apply to the<br><em>Ghost Kitchen.</em></h1><p>Tell us about your business, your food concept, and what you'd like to bring to the MVP Ghost Kitchen. We look forward to learning more about you.</p></section>
-<section class="section form-section"><div class="form-intro"><h2>Business application</h2><p class="muted">Fields marked * are required. Pricing is <strong>${{ rental_rate }} for one Monday</strong> or <strong>${{ rotation_rate }} for two consecutive Mondays</strong>.</p><div class="fee-disclosure"><h3>What does the kitchen fee cover?</h3><p>Your rental fee helps support the operation and upkeep of the shared commercial kitchen, including use of the facility and available equipment, utilities, cleaning and sanitation supplies, routine maintenance, scheduling and administrative coordination, and promotion through the MVP Ghost Kitchen online presence. The fee is a facility and operating fee—not a payment for ingredients, packaging, labor, permits, insurance, or other vendor business expenses.</p></div></div>
+<section class="section form-section"><div class="form-intro"><h2>Business application</h2><p class="muted">Fields marked * are required. Pricing is <strong>${{ rental_rate }} for one Monday</strong> or <strong>${{ rotation_rate }} for two consecutive Mondays</strong>.</p><button class="fee-info-trigger" type="button" id="open-fee-info" aria-haspopup="dialog" aria-controls="fee-info-dialog">What's included in the rental? <span aria-hidden="true">ⓘ</span></button><dialog class="fee-info-dialog" id="fee-info-dialog" aria-labelledby="fee-info-title"><div class="fee-info-heading"><h3 id="fee-info-title">What does the kitchen fee cover?</h3><button class="fee-info-close" type="button" id="close-fee-info" aria-label="Close rental fee information">×</button></div><p>Your rental fee helps support the operation and upkeep of the shared commercial kitchen, including use of the facility and available equipment, utilities, cleaning and sanitation supplies, routine maintenance, scheduling and administrative coordination, and promotion through the MVP Ghost Kitchen online presence.</p><p>The fee is a facility and operating fee—not a payment for ingredients, packaging, labor, permits, insurance, or other vendor business expenses.</p></dialog></div>
 <form method="post" enctype="multipart/form-data" class="application-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <div class="form-grid">
@@ -85,5 +85,18 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   refresh();
 });
+</script>
+<script>
+(function () {
+  const dialog = document.getElementById("fee-info-dialog");
+  const openButton = document.getElementById("open-fee-info");
+  const closeButton = document.getElementById("close-fee-info");
+  if (!dialog || !openButton || !closeButton) return;
+  openButton.addEventListener("click", function () { dialog.showModal(); });
+  closeButton.addEventListener("click", function () { dialog.close(); });
+  dialog.addEventListener("click", function (event) {
+    if (event.target === dialog) dialog.close();
+  });
+})();
 </script>
 </form></section>{% endblock %}
