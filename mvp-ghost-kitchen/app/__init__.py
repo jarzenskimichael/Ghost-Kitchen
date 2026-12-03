@@ -54,6 +54,8 @@ def create_app():
                 "facebook_url": "VARCHAR(300)",
                 "tiktok_url": "VARCHAR(300)",
                 "youtube_url": "VARCHAR(300)",
+                "payment_preference": "VARCHAR(30) NOT NULL DEFAULT 'discuss'",
+                "payment_provider": "VARCHAR(120)",
                 "logo_filename": "VARCHAR(255)",
                 "logo_data": str(binary_type),
             }
