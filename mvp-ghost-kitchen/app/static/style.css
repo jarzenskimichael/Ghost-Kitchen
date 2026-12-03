@@ -30,3 +30,53 @@
 .payment-choice-section .check-label { margin: 0; }
 .payment-choice-section input[type="radio"] { margin-right: 8px; }
 .payment-choice-section > label:not(.check-label) { margin-top: 6px; }
+
+
+/* Optional rental-fee information dialog */
+.fee-info-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font: 600 13px 'DM Sans', sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fee-info-trigger:hover { color: var(--ink); }
+.fee-info-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 70px rgba(0,0,0,.28);
+}
+.fee-info-dialog::backdrop { background: rgba(24,24,22,.58); }
+.fee-info-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+.fee-info-heading h3 { margin: 0; font-family: 'Playfair Display', serif; font-size: 24px; }
+.fee-info-dialog p { margin: 0 0 12px; line-height: 1.7; }
+.fee-info-close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
