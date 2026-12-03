@@ -7,6 +7,7 @@
   <div class="calendar-list">{% for month_group in monday_slots|groupby("monday_date.month") %}<h2 style="margin:28px 0 12px">{{ month_group.list[0].monday_date.strftime("%B %Y") }}</h2>{% for slot in month_group.list %}
     <div class="calendar-row"><div class="calendar-date"><span>{{ slot.monday_date.strftime('%b') }}</span><strong>{{ slot.monday_date.strftime('%d') }}</strong></div>
       <div class="calendar-info"><strong>{{ slot.monday_date.strftime('%A, %B %-d, %Y') }}</strong><small>One Monday service{% if slot.application and slot.application.status == "approved" and slot.application.published %} · {{ slot.application.business_name }}{% endif %}</small></div>
+      {% if slot.application and slot.application.status == "approved" and slot.application.published and slot.application.logo_data %}<img class="calendar-operator-logo" src="{{ url_for('main.operator_logo', application_id=slot.application.id) }}" alt="{{ slot.application.business_name }} logo" loading="lazy">{% endif %}
       {% if slot.closed_at %}<span class="status-pill rejected">Unavailable</span>{% elif slot.application_id %}<span class="status-pill booked">Assigned</span>{% else %}<span class="status-pill available">Available to request</span>{% endif %}
     </div>
   {% endfor %}{% else %}<p>No upcoming Mondays are currently listed.</p>{% endfor %}</div>
