@@ -540,3 +540,47 @@ def test_public_calendar_shows_approved_operator_logo(app, client):
     page = client.get("/calendar").get_data(as_text=True)
     assert "Test Dumplings" in page
     assert "/operators/" + str(person_id) + "/logo" in page
+
+
+def test_application_payment_preference_and_fee_disclosure(app, client):
+    page = client.get("/apply").get_data(as_text=True)
+    assert "What does the kitchen fee cover?" in page
+    assert "MVP Ghost Kitchen Square setup" in page
+    assert "no bank or card details are collected" in page
+    assert 'name="payment_preference"' in page
+    assert 'name="bank_account"' not in page
+    assert 'name="card_number"' not in page
+
+    response = client.post(
+        "/apply",
+        data={
+            "business_name": "Square Setup Foods",
+            "owner_name": "Test Owner",
+            "email": "square-vendor@example.com",
+            "phone": "3305550198",
+            "business_type": "Food truck",
+            "description": "A test business",
+            "concept": "Sandwiches",
+            "menu": "Sandwiches",
+            "equipment": "Standard equipment",
+            "license_info": "In progress",
+            "insurance_carrier": "Test Mutual",
+            "insurance_start_date": date.today().isoformat(),
+            "payment_preference": "mvp_square",
+            "payment_provider": "Square",
+        },
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        person = Application.query.filter_by(business_name="Square Setup Foods").one()
+        assert person.payment_preference == "mvp_square"
+        assert person.payment_provider == "Square"
+        person_id = person.id
+
+    login(client)
+    review = client.get(f"/admin/applications/{person_id}").get_data(as_text=True)
+    assert "MVP Ghost Kitchen Square setup" in review
+    assert "Square" in review
+    dashboard = client.get("/admin").get_data(as_text=True)
+    assert "MVP Square" in dashboard
