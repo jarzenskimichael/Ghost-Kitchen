@@ -23,6 +23,8 @@ class Application(db.Model):
     facebook_url = db.Column(db.String(300))
     tiktok_url = db.Column(db.String(300))
     youtube_url = db.Column(db.String(300))
+    payment_preference = db.Column(db.String(30), default="discuss", nullable=False)
+    payment_provider = db.Column(db.String(120))
     logo_filename = db.Column(db.String(255))
     logo_data = db.Column(db.LargeBinary)
     equipment = db.Column(db.Text, nullable=False)
