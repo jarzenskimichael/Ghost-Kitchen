@@ -601,7 +601,7 @@ def test_calendar_and_application_dates_stop_at_end_of_2027(app, client):
 
     calendar = client.get("/calendar").get_data(as_text=True)
     application_form = client.get("/apply").get_data(as_text=True)
-    assert "December 2027" in calendar or date.today() > CALENDAR_END_DATE
+    assert "December 27, 2027" in calendar or date.today() > CALENDAR_END_DATE
     assert "January 2028" not in calendar
     assert "January 3, 2028" not in application_form
 
