@@ -586,3 +586,26 @@ def test_application_payment_preference_and_fee_disclosure(app, client):
     assert "Square" in review
     dashboard = client.get("/admin").get_data(as_text=True)
     assert "MVP Square" in dashboard
+
+
+
+def test_calendar_and_application_dates_stop_at_end_of_2027(app, client):
+    from app.routes import CALENDAR_END_DATE
+
+    with app.app_context():
+        after_horizon = date(2028, 1, 3)  # Monday
+        future_slot = MondaySlot(monday_date=after_horizon)
+        db.session.add(future_slot)
+        db.session.commit()
+        future_slot_id = future_slot.id
+
+    calendar = client.get("/calendar").get_data(as_text=True)
+    application_form = client.get("/apply").get_data(as_text=True)
+    assert "December 2027" in calendar or date.today() > CALENDAR_END_DATE
+    assert "January 2028" not in calendar
+    assert "January 3, 2028" not in application_form
+
+    with app.app_context():
+        assert CALENDAR_END_DATE == date(2027, 12, 31)
+        assert future_slot_id is not None
+
