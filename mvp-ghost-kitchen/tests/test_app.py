@@ -75,6 +75,17 @@ def test_public_pages_and_admin_auth(client):
     assert client.get("/admin/rotations").status_code == 200
 
 
+def test_availability_pages_are_never_cached(client):
+    application_page = client.get("/apply")
+    assert "no-store" in application_page.headers["Cache-Control"]
+    assert application_page.headers["Pragma"] == "no-cache"
+
+    login(client)
+    organizer_page = client.get("/admin/rotations")
+    assert "no-store" in organizer_page.headers["Cache-Control"]
+    assert organizer_page.headers["Pragma"] == "no-cache"
+
+
 def test_closing_rotation_hides_it_from_public_calendar_and_applications(app, client):
     with app.app_context():
         rotation = make_rotation()
