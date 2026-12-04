@@ -75,10 +75,12 @@ def test_public_pages_and_admin_auth(client):
     assert client.get("/admin/rotations").status_code == 200
 
 
-def test_closing_rotation_hides_it_from_applications_but_not_public_calendar(app, client):
+def test_closing_rotation_hides_it_from_public_calendar_and_applications(app, client):
     with app.app_context():
         rotation = make_rotation()
         rotation_id = rotation.id
+        first_date = rotation.start_date
+        second_date = rotation.second_date
 
     login(client)
     response = client.post(
@@ -93,7 +95,8 @@ def test_closing_rotation_hides_it_from_applications_but_not_public_calendar(app
         assert closure.reason == "Private maintenance note"
 
     calendar = client.get("/calendar").get_data(as_text=True)
-    assert "Unavailable" in calendar
+    assert first_date.strftime("%A, %B %-d, %Y") not in calendar
+    assert second_date.strftime("%A, %B %-d, %Y") not in calendar
     assert "Private maintenance note" not in calendar
 
     application_form = client.get("/apply").get_data(as_text=True)
