@@ -23,6 +23,7 @@ from app.models import Application, Rotation, RotationClosure, MondaySlot, Monda
 
 bp = Blueprint("main", __name__)
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "pdf"}
+CALENDAR_END_DATE = date(2027, 12, 31)
 
 
 def _gmail_api_post(url, data, headers=None):
@@ -159,9 +160,9 @@ def ensure_rotations(months=15):
         while first + timedelta(days=14) <= today:
             first += timedelta(days=14)
 
-    end = today + timedelta(days=months * 31)
+    end = min(today + timedelta(days=months * 31), CALENDAR_END_DATE)
     cursor = first
-    while cursor <= end:
+    while cursor + timedelta(days=7) <= end:
         second = cursor + timedelta(days=7)
         if not Rotation.query.filter_by(start_date=cursor).first():
             db.session.add(Rotation(start_date=cursor, second_date=second))
@@ -171,7 +172,10 @@ def ensure_rotations(months=15):
 
 def get_rotation_choices(include_closed=False):
     ensure_rotations()
-    query = Rotation.query.filter(Rotation.start_date >= date.today())
+    query = Rotation.query.filter(
+        Rotation.start_date >= date.today(),
+        Rotation.second_date <= CALENDAR_END_DATE,
+    )
     if not include_closed:
         query = query.filter(~Rotation.closure.has())
     return query.order_by(Rotation.start_date).all()
@@ -181,7 +185,7 @@ def ensure_monday_slots(months=24):
     """Create individual Monday slots and migrate existing rotation assignments."""
     today = date.today()
     first = today + timedelta(days=(7 - today.weekday()) % 7)
-    end = today + timedelta(days=months * 31)
+    end = min(today + timedelta(days=months * 31), CALENDAR_END_DATE)
     cursor = first
     while cursor <= end:
         if not MondaySlot.query.filter_by(monday_date=cursor).first():
@@ -189,6 +193,8 @@ def ensure_monday_slots(months=24):
         cursor += timedelta(days=7)
     for legacy in Rotation.query.all():
         for monday in (legacy.start_date, legacy.second_date):
+            if monday > CALENDAR_END_DATE:
+                continue
             slot = MondaySlot.query.filter_by(monday_date=monday).first()
             if not slot:
                 slot = MondaySlot(monday_date=monday)
@@ -203,7 +209,10 @@ def ensure_monday_slots(months=24):
 
 def get_monday_slots(include_unavailable=True):
     ensure_monday_slots()
-    query = MondaySlot.query.filter(MondaySlot.monday_date >= date.today())
+    query = MondaySlot.query.filter(
+        MondaySlot.monday_date >= date.today(),
+        MondaySlot.monday_date <= CALENDAR_END_DATE,
+    )
     if not include_unavailable:
         query = query.filter(MondaySlot.application_id.is_(None), MondaySlot.closed_at.is_(None))
     return query.order_by(MondaySlot.monday_date).all()
@@ -385,7 +394,8 @@ def apply():
             except (TypeError, ValueError):
                 legacy_id = None
             legacy_rotation = Rotation.query.filter_by(id=legacy_id).first() if legacy_id else None
-            if not legacy_rotation or legacy_rotation.closure:
+            if (not legacy_rotation or legacy_rotation.closure
+                    or legacy_rotation.second_date > CALENDAR_END_DATE):
                 flash("Please select a valid available Monday date.", "error")
                 return render_template("apply.html", monday_slots=choices, form=request.form)
             selected_slots = MondaySlot.query.filter(
@@ -400,6 +410,7 @@ def apply():
             selected_slots = MondaySlot.query.filter(
                 MondaySlot.id.in_(selected_ids),
                 MondaySlot.monday_date >= date.today(),
+                MondaySlot.monday_date <= CALENDAR_END_DATE,
                 MondaySlot.application_id.is_(None),
                 MondaySlot.closed_at.is_(None),
             ).all()
@@ -830,6 +841,8 @@ def update_monday_availability(slot_id):
     action = request.form.get("action")
     if slot.monday_date < date.today():
         flash("Past Mondays cannot be changed.", "error")
+    elif slot.monday_date > CALENDAR_END_DATE:
+        flash("The calendar is currently limited through December 2027.", "error")
     elif action == "close":
         if slot.application_id:
             flash("Clear the assignment before closing this Monday.", "error")
