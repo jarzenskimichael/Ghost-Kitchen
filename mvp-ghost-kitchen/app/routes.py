@@ -25,6 +25,16 @@ bp = Blueprint("main", __name__)
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "pdf"}
 CALENDAR_END_DATE = date(2027, 12, 31)
 
+@bp.after_request
+def prevent_availability_page_caching(response):
+    """Always reload live availability on organizer and application pages."""
+    if request.path in {"/apply", "/admin/rotations"}:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 
 def _gmail_api_post(url, data, headers=None):
     """POST JSON or form data to Google over HTTPS and return decoded JSON."""
