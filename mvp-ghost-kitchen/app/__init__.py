@@ -66,6 +66,28 @@ def create_app():
                     )
             db.session.commit()
 
+        # Insurance certificate fields were added after the original table was created.
+        # create_all() does not alter existing tables, so add missing fields safely.
+        inspector = inspect(db.engine)
+        if "insurance_record" in inspector.get_table_names():
+            insurance_columns = {
+                column["name"] for column in inspector.get_columns("insurance_record")
+            }
+            binary_type = LargeBinary().compile(dialect=db.engine.dialect)
+            additive_insurance_columns = {
+                "certificate_filename": "VARCHAR(255)",
+                "certificate_data": str(binary_type),
+            }
+            for column_name, column_type in additive_insurance_columns.items():
+                if column_name not in insurance_columns:
+                    db.session.execute(
+                        text(
+                            f"ALTER TABLE insurance_record "
+                            f"ADD COLUMN {column_name} {column_type}"
+                        )
+                    )
+            db.session.commit()
+
         from app.models import Setting
         if not Setting.query.filter_by(key="rental_rate").first():
             db.session.add(
