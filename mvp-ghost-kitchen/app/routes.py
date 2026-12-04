@@ -279,7 +279,8 @@ def how_it_works():
 
 @bp.route("/calendar")
 def calendar():
-    monday_slots = get_monday_slots()
+    # Closed dates remain visible to organizers but are omitted from the public calendar.
+    monday_slots = [slot for slot in get_monday_slots() if not slot.closed_at]
     return render_template("calendar.html", monday_slots=monday_slots)
 
 
